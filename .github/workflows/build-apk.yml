@@ -31,7 +31,35 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+
+      - name: Generate App Icons
+        run: |
+          mkdir -p assets
+          if [ -f "icon-only.png" ]; then
+            cp icon-only.png assets/icon-only.png
+            npx capacitor-assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+          fi
           npx cap sync android
+
+      - name: Add Android Permissions
+        run: |
+          python3 -c '
+          path = "android/app/src/main/AndroidManifest.xml"
+          perms = """    <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+          """
+          txt = open(path).read()
+          if "android.permission.CAMERA" not in txt:
+              open(path, "w").write(txt.replace("<application", perms + "    <application", 1))
+          '
 
       - name: Build Debug APK
         run: |
@@ -44,3 +72,4 @@ jobs:
         with:
           name: AMORE-MUSIC-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
